@@ -1,0 +1,15 @@
+# Secrets: never commit these
+config.json
+*.har
+.env
+.env.*
+
+# Generated files
+exports/
+raw.json
+apple_raw.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc

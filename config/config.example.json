@@ -1,0 +1,5 @@
+{
+  "tidal": {"client_id": "", "client_secret": "", "country": "CL"},
+  "apple": {"token": "", "storefront": "cl"},
+  "qobuz": {"app_id": "", "user_auth_token": ""}
+}
