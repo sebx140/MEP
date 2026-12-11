@@ -122,6 +122,9 @@ exports/           saved results (ignored)
 ```
 
 ## Notes
+The sole purpose of this tool is to view and export metadata for quick tagging. 
+Everything runs locally on your machine: your tokens, credentials, and exports stay entirely on your device
+(`config/config.json` and `exports/`) and are never sent to any external servers other than the official services you query.
 
 Tidal uses its official API. Apple Music and Qobuz are queried with the same endpoints the web
 players use, with your own session tokens. That is unofficial, for personal use, and can break
