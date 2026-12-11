@@ -10,10 +10,11 @@ from textual.screen import ModalScreen
 from textual.widgets import DataTable, Footer, Input, Static, TabbedContent, TabPane
 
 import common as c
+import settings
 from sources import SOURCES, detect
 
 VERSION = "0.2.0"
-HIDE_COLUMNS = {"DISCNUMBER", "TRACK", "TITLE", "COPYRIGHT", "LINK", "COVER"}
+HIDE_COLUMNS = {"DISCNUMBER", "TRACK", "TITLE", "COPYRIGHT", "LINK", "COVER", "RECORDING_ID"}
 # Long-text columns get a fixed width so they don't push the rest off screen.
 # The full value is still copied with "c" and shown with Enter.
 WIDE_COLUMNS = {"ARTIST": 28, "COMPOSER": 32, "PRODUCER": 32}
@@ -113,6 +114,77 @@ class DetailScreen(ModalScreen[None]):
 
     def action_close(self):
         self.dismiss(None)
+
+
+class SettingsScreen(ModalScreen[list]):
+    """Lists every option from settings.OPTIONS. Enter/Space changes the highlighted one."""
+    BINDINGS = [
+        Binding("escape,q", "close", "Close"),
+        Binding("space", "change", "Change"),
+    ]
+
+    def __init__(self):
+        super().__init__()
+        self.changed = []
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="settings"):
+            yield DataTable(id="opts", cursor_type="row", show_header=False)
+            yield Static(id="opt-help")
+
+    def on_mount(self):
+        box = self.query_one("#settings")
+        box.border_title = "Settings"
+        box.border_subtitle = "Enter / Space: change   Esc: close"
+        table = self.query_one("#opts", DataTable)
+        table.add_column("Setting", key="label")
+        table.add_column("Value", key="value")
+        for opt in settings.OPTIONS:
+            table.add_row(opt["label"], self.value_text(opt), key=opt["key"])
+        table.focus()
+        self.show_help()
+
+    @staticmethod
+    def value_text(opt):
+        value = settings.get(opt["key"])
+        if opt["type"] == "bool":
+            return Text("On", style="bold green") if value else Text("Off", style="dim")
+        return Text(str(value), style="bold cyan")
+
+    def current_option(self):
+        table = self.query_one("#opts", DataTable)
+        if table.row_count == 0:
+            return None
+        key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+        return next((o for o in settings.OPTIONS if o["key"] == key), None)
+
+    def show_help(self):
+        opt = self.current_option()
+        self.query_one("#opt-help", Static).update(Text(opt["help"] if opt else "", style="dim"))
+
+    @on(DataTable.RowHighlighted)
+    def highlighted(self, event):
+        self.show_help()
+
+    @on(DataTable.RowSelected)
+    def selected(self, event):
+        self.action_change()
+
+    def action_change(self):
+        opt = self.current_option()
+        if opt is None:
+            return
+        try:
+            settings.save(opt["key"], settings.next_value(opt["key"]))
+        except (ValueError, OSError) as e:
+            self.app.notify(f"Couldn't save the setting: {e}", severity="error")
+            return
+        self.query_one("#opts", DataTable).update_cell(opt["key"], "value", self.value_text(opt))
+        if opt["key"] not in self.changed:
+            self.changed.append(opt["key"])
+
+    def action_close(self):
+        self.dismiss(self.changed)
 
 
 class ServicePane(Vertical):
@@ -228,13 +300,17 @@ class MetaApp(App):
     #album-box { height: auto; max-height: 50%; border: solid $primary; padding: 0 1; }
     #tracks { height: 1fr; border: solid $primary; }
     #status { height: auto; min-height: 1; max-height: 3; padding: 0 1; }
-    TokenScreen, DetailScreen { align: center middle; }
+    TokenScreen, DetailScreen, SettingsScreen { align: center middle; }
     #dialog { width: 72; height: auto; border: solid $error; background: $surface; padding: 1 2; }
+    #settings { width: 80%; max-width: 100; height: auto; max-height: 90%; border: solid $primary; background: $surface; padding: 1 2; }
+    #opts { height: auto; max-height: 20; }
+    #opt-help { height: auto; margin-top: 1; }
     #detail { width: 90%; height: auto; max-height: 90%; border: solid $primary; background: $surface; padding: 1 2; }
     """
     BINDINGS = (
         [Binding(f"f{i + 1}", f"service({i})", s.NAME) for i, s in enumerate(SOURCES)]
-        + [Binding("ctrl+s", "save", "Save .txt + .json"), Binding("ctrl+q", "quit", "Quit")]
+        + [Binding("ctrl+s", "save", "Save .txt + .json"), Binding("ctrl+o", "settings", "Settings"),
+           Binding("ctrl+q", "quit", "Quit")]
     )
 
     def compose(self) -> ComposeResult:
@@ -283,6 +359,16 @@ class MetaApp(App):
             pane.query_one("#link").value = ""
             self.go_to(idx)
         target.lookup(url)
+
+    def action_settings(self):
+        if isinstance(self.screen, SettingsScreen):
+            return
+        self.push_screen(SettingsScreen(), self.settings_closed)
+
+    def settings_closed(self, changed):
+        # `changed` = keys of the options changed in this session. Hook for future
+        # options that need the interface to react right away (re-render, etc.).
+        pass
 
     def ask_token(self, pane, url, message):
         def done(token):

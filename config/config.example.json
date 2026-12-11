@@ -1,5 +1,7 @@
 {
   "tidal": {"client_id": "", "client_secret": "", "country": "CL"},
   "apple": {"token": "", "storefront": "cl"},
-  "qobuz": {"app_id": "", "user_auth_token": ""}
+  "qobuz": {"app_id": "", "user_auth_token": ""},
+  "musicbrainz": {"contact": ""},
+  "settings": {"apple_itunes": true}
 }

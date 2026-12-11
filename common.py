@@ -20,6 +20,8 @@ DEFAULTS = {
     "tidal": {"client_id": "", "client_secret": "", "country": "CL"},
     "apple": {"token": "", "storefront": "cl"},
     "qobuz": {"app_id": "", "user_auth_token": ""},
+    "musicbrainz": {"contact": ""},  # email for the User-Agent header
+    "settings": {},  # see settings.py
 }
 
 

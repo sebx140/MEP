@@ -4,7 +4,7 @@ A terminal app (Python + [Textual](https://textual.textualize.io/)) that shows t
 when you paste a link from a streaming service: barcode (UPC), ISRC per track, label, copyright,
 release date, composer, quality and more. Meant for tagging a personal music library.
 
-Supported: **Tidal**, **Apple Music**, **Deezer**, **Qobuz**.
+Supported: **Tidal**, **Apple Music**, **Deezer**, **Qobuz** and **MusicBrainz**.
 
 ## Install
 
@@ -32,7 +32,9 @@ secrets. The app creates it on the first run; you can also copy `config/config.e
 {
   "tidal": {"client_id": "", "client_secret": "", "country": "CL"},
   "apple": {"token": "", "storefront": "cl"},
-  "qobuz": {"app_id": "", "user_auth_token": ""}
+  "qobuz": {"app_id": "", "user_auth_token": ""},
+  "musicbrainz": {"contact": ""},
+  "settings": {}
 }
 ```
 
@@ -42,16 +44,42 @@ secrets. The app creates it on the first run; you can also copy `config/config.e
 | Apple Music | `token` | Open the Apple Music web player, DevTools, Network tab, filter `amp-api`, copy the `authorization` header value without `Bearer `. |
 | Qobuz | `app_id`, `user_auth_token` | Log in to play.qobuz.com, DevTools, Network tab, filter `api.json`, copy the `X-App-Id` and `X-User-Auth-Token` headers. |
 | Deezer | nothing | Public API, no credentials. |
+| MusicBrainz | `contact` | Your email. MusicBrainz asks every client to identify itself in the `User-Agent` header, so it is sent with each request. |
 
 The Apple and Qobuz tokens expire. When that happens the app opens a small dialog to paste a new one.
+The same dialog asks for your MusicBrainz contact email the first time it is needed.
+`settings` is filled in by the Settings screen (see below); you normally don't edit it by hand.
 
 ## Usage
 
 - Paste an album link and press Enter. A link from another service jumps to the right tab.
-- `F1`–`F4` or click: switch service. `Enter` (or a second click) on a track: all its fields.
-- `c` copy the selected cell, `y` copy the whole result, `Ctrl+S` save `.txt` + `.json` to `exports/`, `Ctrl+Q` quit.
+- `F1`–`F5` or click: switch service. `Enter` (or a second click) on a track: all its fields.
+- `c` copy the selected cell, `y` copy the whole result, `Ctrl+S` save `.txt` + `.json` to `exports/`, `Ctrl+O` settings, `Ctrl+Q` quit.
 
 Deezer track links are accepted too (they resolve to the album). Qobuz accepts album links only.
+
+**Apple Music** is completed with the public iTunes lookup: Apple Music values are never overwritten,
+iTunes only fills empty fields and adds `COVER`, a link to the largest image Apple stores for the album
+(its size depends on the album). If the two sources disagree on something, the difference is listed in the notes.
+This can be turned off in Settings.
+
+**MusicBrainz** accepts a `musicbrainz.org/release/...` link, a release ID, or a barcode (12 to 14 digits).
+Release-group links are rejected: they stand for all the editions of an album, not one of them.
+When a barcode belongs to several releases MEP does not pick one: it lists them (country, format, tracks,
+label...) and you paste the `RELEASE_ID` of yours. Data tracks of an enhanced CD are listed after the main
+tracks, and `TYPE` (`audio` or `video`) comes from each recording, not from the section it is in.
+
+## Settings
+
+`Ctrl+O` opens the Settings screen. `Enter` or `Space` changes the highlighted option and it is saved right away
+in `config/config.json`. Current options:
+
+| Option | Default | What it does |
+|---|---|---|
+| Apple Music: complete with iTunes | on | Fills empty Apple Music fields from iTunes and adds the cover. |
+
+To add an option, add one entry to `OPTIONS` in `settings.py` (a commented example is there) and read it
+anywhere with `settings.get("key")`.
 
 ## Adding a service
 
@@ -90,7 +118,8 @@ MEP.bat            double-click launcher
 meta_tui.py        the terminal interface
 meta.py            plain menu, fallback
 common.py          config, HTTP, formatting, export
-sources/           one module per service
+settings.py        options shown in the Settings screen
+sources/           one module per service (apple_plus = apple.py + itunes.py)
 config/            config.json (secret, ignored) and config.example.json
 exports/           saved results (ignored)
 ```
@@ -100,3 +129,7 @@ exports/           saved results (ignored)
 Tidal uses its official API. Apple Music and Qobuz are queried with the same endpoints the web
 players use, with your own session tokens. That is unofficial, for personal use, and can break
 without notice. Don't share your `config.json` or HAR files exported from the browser: both contain tokens.
+
+The iTunes lookup and MusicBrainz are public APIs. MusicBrainz is edited by its community and limits clients
+to about one request per second (MEP waits between requests), so check that the release it returns is the
+edition you actually have.
