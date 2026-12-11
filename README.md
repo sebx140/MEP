@@ -1,8 +1,6 @@
 # MEP — Metadata Extractor Plus
 
-A terminal app (Python + [Textual](https://textual.textualize.io/)) that shows the metadata of an album
-when you paste a link from a streaming service: barcode (UPC), ISRC per track, label, copyright,
-release date, composer, quality and more. Meant for tagging a personal music library.
+MEP is a Python-based app made to show the metadata of an album for quick tagging.
 
 Supported: **Tidal**, **Apple Music**, **Deezer**, **Qobuz** and **MusicBrainz**.
 
@@ -25,8 +23,7 @@ Or double-click `MEP.bat`. `meta.py` is a plain numbered menu (no Textual needed
 
 ## Configuration
 
-Credentials live in `config/config.json`, which is **git-ignored**. Never commit it: it holds
-secrets. The app creates it on the first run; you can also copy `config/config.example.json`.
+Credentials live in `config/config.json`, the app creates it on the first run; you can also copy `config/config.example.json`.
 
 ```json
 {
