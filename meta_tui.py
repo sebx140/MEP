@@ -322,7 +322,7 @@ class MetaApp(App):
         yield Footer()
 
     def on_mount(self):
-        self.query_one("#title").border_title = f"meta-streaming-{VERSION}"
+        self.query_one("#title").border_title = f"MEP-{VERSION}"
         try:
             c.ensure_config()
         except ValueError as e:
